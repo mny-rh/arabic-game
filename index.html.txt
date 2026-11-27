@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة الحروف العربية الممتعة</title>
+    <!-- تحميل خط تجوال العربي اللطيف والمناسب للأطفال -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل مكتبة Tone.js للتأثيرات الصوتية بدون روابط خارجية -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- تحميل مكتبة Confetti للاحتفال عند الفوز -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: linear-gradient(135deg, #FFF5F7 0%, #EBF8FF 50%, #F0FFF4 100%);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        /* تأثيرات أزرار الأطفال ثلاثية الأبعاد (Bubble / 3D Buttons) */
+        .btn-pastel-pink {
+            background-color: #FFB5C2;
+            border-bottom: 6px solid #E58C9C;
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-pastel-pink:active {
+            transform: translateY(4px);
+            border-bottom-width: 2px;
+        }
+
+        .btn-pastel-blue {
+            background-color: #BAE6FD;
+            border-bottom: 6px solid #7DD3FC;
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-pastel-blue:active {
+            transform: translateY(4px);
+            border-bottom-width: 2px;
+        }
+
+        .btn-pastel-yellow {
+            background-color: #FEF08A;
+            border-bottom: 6px solid #FACC15;
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-pastel-yellow:active {
+            transform: translateY(4px);
+            border-bottom-width: 2px;
+        }
+
+        .btn-pastel-green {
+            background-color: #BBF7D0;
+            border-bottom: 6px solid #4ADE80;
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-pastel-green:active {
+            transform: translateY(4px);
+            border-bottom-width: 2px;
+        }
+
+        /* بطاقة الخيارات */
+        .option-card {
+            background: #FFFFFF;
+            border: 4px solid #E2E8F0;
+            border-bottom: 8px solid #CBD5E1;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .option-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            border-color: #93C5FD;
+            border-bottom-color: #60A5FA;
+        }
+        .option-card:active {
+            transform: translateY(4px) scale(0.98);
+            border-bottom-width: 4px;
+        }
+
+        /* حالات الإجابة */
+        .option-correct {
+            background-color: #DCFCE7 !important;
+            border-color: #4ADE80 !important;
+            border-bottom-color: #22C55E !important;
+            animation: bounceSuccess 0.6s ease;
+        }
+
+        .option-wrong {
+            background-color: #FEE2E2 !important;
+            border-color: #F87171 !important;
+            border-bottom-color: #EF4444 !important;
+            animation: shakeError 0.4s ease;
+        }
+
+        /* الحركات والتأثيرات */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes bounceSuccess {
+            0%, 100% { transform: scale(1); }
+            40% { transform: scale(1.1); }
+            70% { transform: scale(0.95); }
+        }
+
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+        }
+
+        @keyframes starPop {
+            0% { transform: scale(0) rotate(-45deg); opacity: 0; }
+            70% { transform: scale(1.3) rotate(10deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .star-earned {
+            animation: starPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* زخارف الخلفية */
+        .cloud-shape {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 9999px;
+            z-index: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 relative">
+
+    <!-- سحب وزخارف باستيل في الخلفية -->
+    <div class="cloud-shape w-32 h-12 top-8 right-10 animate-float" style="animation-delay: 0s;"></div>
+    <div class="cloud-shape w-40 h-14 top-20 left-12 animate-float" style="animation-delay: 1s;"></div>
+    <div class="cloud-shape w-28 h-10 bottom-12 right-16 animate-float" style="animation-delay: 2s;"></div>
+
+    <!-- الحاوية الرئيسية للعبة -->
+    <main class="w-full max-w-3xl bg-white/90 backdrop-blur-md rounded-[2.5rem] shadow-xl border-4 border-white p-5 sm:p-8 relative z-10 flex flex-col items-center">
+
+        <!-- ==================== 1. شاشة البداية ==================== -->
+        <section id="start-screen" class="w-full flex flex-col items-center text-center py-6 space-y-6">
+            <div class="flex items-center justify-center gap-3 mb-2">
+                <span class="text-5xl sm:text-6xl animate-bounce" style="animation-delay: 0.1s;">🎈</span>
+                <span class="text-6xl sm:text-7xl animate-float">🦁</span>
+                <span class="text-5xl sm:text-6xl animate-bounce" style="animation-delay: 0.3s;">🌟</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl font-black text-slate-700 leading-tight">
+                مغامرة <span class="text-pink-500">الحروف</span> <span class="text-sky-500">العربية</span>
+            </h1>
+
+            <p class="text-lg sm:text-xl text-slate-500 font-bold max-w-md">
+                مرحباً يا بطل! هل أنت مستعد لاكتشاف الحروف وجمع النجوم الذهبية؟
+            </p>
+
+            <!-- بطاقة شرح سريعة بالرموز -->
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-3xl p-4 w-full max-w-md flex items-center justify-around text-slate-600 font-bold text-sm sm:text-base">
+                <div class="flex flex-col items-center gap-1">
+                    <span class="text-3xl">👀</span>
+                    <span>انظر للحرف</span>
+                </div>
+                <span class="text-2xl text-amber-400">⬅️</span>
+                <div class="flex flex-col items-center gap-1">
+                    <span class="text-3xl">👆</span>
+                    <span>اختر الصورة</span>
+                </div>
+                <span class="text-2xl text-amber-400">⬅️</span>
+                <div class="flex flex-col items-center gap-1">
+                    <span class="text-3xl">⭐</span>
+                    <span>اربح نجمة</span>
+                </div>
+            </div>
+
+            <button id="start-btn" class="btn-pastel-green w-full max-w-xs py-5 px-8 rounded-full text-2xl sm:text-3xl font-black text-emerald-900 shadow-lg flex items-center justify-center gap-3 cursor-pointer mt-4">
+                <span>هيا نلعب!</span>
+                <span class="text-3xl">🚀</span>
+            </button>
+        </section>
+
+        <!-- ==================== 2. شاشة اللعب ==================== -->
+        <section id="game-screen" class="w-full hidden flex-col items-center space-y-5 sm:space-y-6">
+            
+            <!-- الشريط العلوي: رقم السؤال، النجوم، زر الصوت -->
+            <div class="w-full flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 sm:p-4 rounded-3xl border-2 border-slate-100">
+                <!-- عداد الأسئلة -->
+                <div class="bg-sky-100 text-sky-800 px-4 py-2 rounded-2xl font-extrabold text-base sm:text-lg flex items-center gap-2">
+                    <span>السؤال:</span>
+                    <span id="question-counter" class="text-xl font-black text-sky-600">1 / 10</span>
+                </div>
+
+                <!-- شريط النجوم (10 نجوم) -->
+                <div id="stars-bar" class="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-center" aria-label="النجوم المكتسبة">
+                    <!-- سيتم توليد النجوم العشر هنا عبر الجافاسكربت -->
+                </div>
+
+                <!-- زر كتم/تشغيل الصوت -->
+                <button id="sound-toggle-btn" class="bg-purple-100 hover:bg-purple-200 text-purple-700 p-2.5 rounded-2xl transition cursor-pointer" title="تشغيل أو إيقاف الصوت">
+                    <span id="sound-icon" class="text-2xl">🔊</span>
+                </button>
+            </div>
+
+            <!-- منطقة عرض الحرف المستهدف -->
+            <div class="w-full flex flex-col items-center justify-center relative my-1">
+                <p class="text-lg sm:text-xl font-bold text-slate-500 mb-2">اختر الصورة التي تبدأ بحرف:</p>
+                
+                <div class="relative flex items-center justify-center">
+                    <!-- بطاقة الحرف الكبيرة -->
+                    <div id="letter-card" class="w-32 h-32 sm:w-40 sm:h-40 rounded-[2.2rem] bg-gradient-to-b from-amber-100 to-amber-200 border-4 border-amber-300 border-b-8 shadow-md flex items-center justify-center transition-transform hover:scale-105">
+                        <span id="target-letter" class="text-7xl sm:text-8xl font-black text-amber-800 drop-shadow-sm select-none">أ</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- رسالة التشجيع الفورية -->
+            <div id="feedback-banner" class="h-10 flex items-center justify-center">
+                <span id="feedback-text" class="text-xl sm:text-2xl font-black transition-all duration-300 opacity-0">أحسنت يا بطل! ⭐</span>
+            </div>
+
+            <!-- شبكة الخيارات الثلاثة (صور كبيرة وأزرار واضحة) -->
+            <div id="options-grid" class="w-full grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 pt-1">
+                <!-- سيتم توليد البطاقات الثلاث هنا ديناميكياً -->
+            </div>
+
+        </section>
+
+        <!-- ==================== 3. شاشة النهاية والنتيجة ==================== -->
+        <section id="end-screen" class="w-full hidden flex-col items-center text-center py-6 space-y-6">
+            <div class="text-7xl sm:text-8xl animate-bounce">🏆</div>
+
+            <h2 id="end-title" class="text-3xl sm:text-5xl font-black text-slate-700">
+                رائع يا بطل!
+            </h2>
+
+            <!-- صندوق النتيجة والنجوم -->
+            <div class="bg-gradient-to-b from-yellow-50 to-amber-100 border-4 border-amber-200 rounded-[2rem] p-6 w-full max-w-md flex flex-col items-center space-y-3 shadow-inner">
+                <p class="text-lg sm:text-xl font-bold text-amber-800">لقد جمعت</p>
+                <div class="flex items-center justify-center gap-3">
+                    <span id="final-score" class="text-6xl sm:text-7xl font-black text-amber-500 drop-shadow">10</span>
+                    <span class="text-5xl sm:text-6xl">⭐</span>
+                </div>
+                <p class="text-base sm:text-lg font-bold text-amber-700">من أصل 10 نجوم!</p>
+                
+                <!-- عرض النجوم النهائية -->
+                <div id="final-stars-display" class="flex flex-wrap justify-center gap-1.5 pt-2"></div>
+            </div>
+
+            <p id="end-message" class="text-lg sm:text-xl text-slate-600 font-bold max-w-md">
+                أنت ذكي جداً وتعرف الحروف العربية بشكل مذهل!
+            </p>
+
+            <button id="restart-btn" class="btn-pastel-pink w-full max-w-xs py-5 px-8 rounded-full text-2xl sm:text-3xl font-black text-rose-950 shadow-lg flex items-center justify-center gap-3 cursor-pointer mt-2">
+                <span>العب مرة أخرى</span>
+                <span class="text-3xl">🔄</span>
+            </button>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * قاعدة بيانات الحروف العربية (28 حرفاً)
+         * كل حرف يحتوي على اسمه الصوتي، وكلمة تبدأ به مع رمز تعبيري (Emoji) واضح ومحبب للأطفال
+         */
+        const ARABIC_ALPHABET = [
+            { letter: 'أ', name: 'أَلِف', word: 'أَسَد', emoji: '🦁', bg: 'bg-amber-50' },
+            { letter: 'ب', name: 'بَاء', word: 'بَطَّة', emoji: '🦆', bg: 'bg-yellow-50' },
+            { letter: 'ت', name: 'تَاء', word: 'تُفَّاحَة', emoji: '🍎', bg: 'bg-red-50' },
+            { letter: 'ث', name: 'ثَاء', word: 'ثَعْلَب', emoji: '🦊', bg: 'bg-orange-50' },
+            { letter: 'ج', name: 'جِيم', word: 'جَمَل', emoji: '🐪', bg: 'bg-amber-50' },
+            { letter: 'ح', name: 'حَاء', word: 'حِصَان', emoji: '🐴', bg: 'bg-stone-50' },
+            { letter: 'خ', name: 'خَاء', word: 'خَرُوف', emoji: '🐑', bg: 'bg-slate-50' },
+            { letter: 'د', name: 'دَال', word: 'دُب', emoji: '🐻', bg: 'bg-amber-50' },
+            { letter: 'ذ', name: 'ذَال', word: 'ذُرَة', emoji: '🌽', bg: 'bg-yellow-50' },
+            { letter: 'ر', name: 'رَاء', word: 'رُمَّان', emoji: '🍓', bg: 'bg-rose-50' },
+            { letter: 'ز', name: 'زَاي', word: 'زَرَافَة', emoji: '🦒', bg: 'bg-yellow-50' },
+            { letter: 'س', name: 'سِين', word: 'سَمَكَة', emoji: '🐟', bg: 'bg-sky-50' },
+            { letter: 'ش', name: 'شِين', word: 'شَمْس', emoji: '☀️', bg: 'bg-amber-50' },
+            { letter: 'ص', name: 'صَاد', word: 'صَارُوخ', emoji: '🚀', bg: 'bg-indigo-50' },
+            { letter: 'ض', name: 'ضَاد', word: 'ضِفْدَع', emoji: '🐸', bg: 'bg-emerald-50' },
+            { letter: 'ط', name: 'طَاء', word: 'طَائِرَة', emoji: '✈️', bg: 'bg-sky-50' },
+            { letter: 'ظ', name: 'ظَاء', word: 'ظَرْف', emoji: '✉️', bg: 'bg-blue-50' },
+            { letter: 'ع', name: 'عَيْن', word: 'عِنَب', emoji: '🍇', bg: 'bg-purple-50' },
+            { letter: 'غ', name: 'غَيْن', word: 'غَزَال', emoji: '🦌', bg: 'bg-orange-50' },
+            { letter: 'ف', name: 'فَاء', word: 'فِيل', emoji: '🐘', bg: 'bg-slate-50' },
+            { letter: 'ق', name: 'قَاف', word: 'قِرْد', emoji: '🐒', bg: 'bg-amber-50' },
+            { letter: 'ك', name: 'كَاف', word: 'كَلْب', emoji: '🐶', bg: 'bg-orange-50' },
+            { letter: 'ل', name: 'لَام', word: 'لَيْمُون', emoji: '🍋', bg: 'bg-lime-50' },
+            { letter: 'م', name: 'مِيم', word: 'مَوْز', emoji: '🍌', bg: 'bg-yellow-50' },
+            { letter: 'ن', name: 'نُون', word: 'نَحْلَة', emoji: '🐝', bg: 'bg-amber-50' },
+            { letter: 'هـ', name: 'هَاء', word: 'هِدْهُد', emoji: '🐦', bg: 'bg-cyan-50' },
+            { letter: 'و', name: 'وَاو', word: 'وَرْدَة', emoji: '🌹', bg: 'bg-pink-50' },
+            { letter: 'ي', name: 'يَاء', word: 'يَد', emoji: '✋', bg: 'bg-rose-50' }
+        ];
+
+        // ثوابت اللعبة
+        const TOTAL_QUESTIONS = 10;
+
+        // حالة اللعبة
+        let gameState = {
+            questions: [],
+            currentIndex: 0,
+            score: 0,
+            isAnswered: false,
+            soundEnabled: true,
+            earnedStars: [] // مصفوفة لتتبع نتيجة كل سؤال (true/false)
+        };
+
+        // عناصر الواجهة (DOM Elements)
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const soundToggleBtn = document.getElementById('sound-toggle-btn');
+        const soundIcon = document.getElementById('sound-icon');
+
+        const questionCounter = document.getElementById('question-counter');
+        const starsBar = document.getElementById('stars-bar');
+        const targetLetterEl = document.getElementById('target-letter');
+        const letterCard = document.getElementById('letter-card');
+        const feedbackText = document.getElementById('feedback-text');
+        const optionsGrid = document.getElementById('options-grid');
+
+        const finalScoreEl = document.getElementById('final-score');
+        const finalStarsDisplay = document.getElementById('final-stars-display');
+        const endTitleEl = document.getElementById('end-title');
+        const endMessageEl = document.getElementById('end-message');
+
+        // ==================== نظام المؤثرات الصوتية الموسيقية (Tone.js) ====================
+        let marimbaSynth = null;
+        let bellSynth = null;
+
+        async function initAudio() {
+            try {
+                if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                    await Tone.start();
+                }
+                if (!marimbaSynth && typeof Tone !== 'undefined') {
+                    // صوت ماريمبا خشبي دافئ ومحبب في ألعاب الأطفال
+                    marimbaSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.01, decay: 0.25, sustain: 0.05, release: 0.4 }
+                    }).toDestination();
+                    marimbaSynth.volume.value = -4;
+
+                    // صوت جرس لطيف للنجوم والفوز
+                    bellSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.02, decay: 0.4, sustain: 0.1, release: 0.8 }
+                    }).toDestination();
+                    bellSynth.volume.value = -6;
+                }
+            } catch (e) {
+                console.warn("Audio initialization skipped:", e);
+            }
+        }
+
+        // صوت فقاعة / نقرة لطيفة عند الضغط على الأزرار
+        function playClickSound() {
+            if (!gameState.soundEnabled || !marimbaSynth) return;
+            try {
+                const now = Tone.now();
+                marimbaSynth.triggerAttackRelease("G5", "32n", now);
+                marimbaSynth.triggerAttackRelease("C6", "32n", now + 0.04);
+            } catch (e) {}
+        }
+
+        // صوت ظهور سؤال جديد (نغمة خفيفة)
+        function playNewQuestionSound() {
+            if (!gameState.soundEnabled || !marimbaSynth) return;
+            try {
+                const now = Tone.now();
+                marimbaSynth.triggerAttackRelease("E5", "32n", now);
+                marimbaSynth.triggerAttackRelease("G5", "16n", now + 0.08);
+            } catch (e) {}
+        }
+
+        // صوت الإجابة الصحيحة (نغمة نجمة متلألئة)
+        function playCorrectSound() {
+            if (!gameState.soundEnabled || !bellSynth) return;
+            try {
+                const now = Tone.now();
+                bellSynth.triggerAttackRelease("C5", "16n", now);
+                bellSynth.triggerAttackRelease("E5", "16n", now + 0.09);
+                bellSynth.triggerAttackRelease("G5", "16n", now + 0.18);
+                bellSynth.triggerAttackRelease(["C6", "E6"], "4n", now + 0.27);
+            } catch (e) {}
+        }
+
+        // صوت الإجابة الخاطئة (نغمة ماريمبا هادئة)
+        function playWrongSound() {
+            if (!gameState.soundEnabled || !marimbaSynth) return;
+            try {
+                const now = Tone.now();
+                marimbaSynth.triggerAttackRelease("E4", "8n", now);
+                marimbaSynth.triggerAttackRelease("C4", "4n", now + 0.16);
+            } catch (e) {}
+        }
+
+        // صوت الفوز في نهاية اللعبة (مقطوعة احتفالية قصيرة)
+        function playVictorySound() {
+            if (!gameState.soundEnabled || !bellSynth) return;
+            try {
+                const now = Tone.now();
+                const melody = [
+                    { note: "C5", time: 0, dur: "16n" },
+                    { note: "E5", time: 0.12, dur: "16n" },
+                    { note: "G5", time: 0.24, dur: "16n" },
+                    { note: "C6", time: 0.36, dur: "8n" },
+                    { note: "G5", time: 0.52, dur: "16n" },
+                    { note: ["C6", "E6", "G6"], time: 0.66, dur: "2n" }
+                ];
+                melody.forEach(item => {
+                    bellSynth.triggerAttackRelease(item.note, item.dur, now + item.time);
+                });
+            } catch (e) {}
+        }
+
+        // ==================== منطق اللعبة ====================
+
+        // خلط المصفوفة عشوائياً (Fisher-Yates Shuffle)
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // تحضير 10 أسئلة عشوائية بدون تكرار الحرف المستهدف
+        function generateQuestions() {
+            const shuffledAlphabet = shuffleArray(ARABIC_ALPHABET);
+            const selectedTargets = shuffledAlphabet.slice(0, TOTAL_QUESTIONS);
+
+            return selectedTargets.map(target => {
+                // اختيار خيارين خاطئين مختلفين عن الحرف المستهدف
+                const distractors = shuffleArray(
+                    ARABIC_ALPHABET.filter(item => item.letter !== target.letter)
+                ).slice(0, 2);
+
+                // دمج الإجابة الصحيحة مع الخيارين الخاطئين وخلطهم
+                const options = shuffleArray([target, ...distractors]);
+
+                return {
+                    target: target,
+                    options: options
+                };
+            });
+        }
+
+        // بدء لعبة جديدة
+        async function startGame() {
+            await initAudio();
+            playClickSound();
+
+            gameState.questions = generateQuestions();
+            gameState.currentIndex = 0;
+            gameState.score = 0;
+            gameState.isAnswered = false;
+            gameState.earnedStars = Array(TOTAL_QUESTIONS).fill(null);
+
+            // التبديل بين الشاشات
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            gameScreen.classList.add('flex');
+
+            renderStarsBar();
+            loadQuestion();
+        }
+
+        // رسم شريط النجوم العشر في الأعلى
+        function renderStarsBar() {
+            starsBar.innerHTML = '';
+            for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+                const starSpan = document.createElement('span');
+                starSpan.className = 'text-xl sm:text-2xl transition-all duration-300';
+                
+                if (gameState.earnedStars[i] === true) {
+                    starSpan.textContent = '⭐';
+                    starSpan.classList.add('star-earned');
+                } else if (gameState.earnedStars[i] === false) {
+                    starSpan.textContent = '⚪';
+                    starSpan.classList.add('opacity-40');
+                } else {
+                    starSpan.textContent = '☆';
+                    starSpan.classList.add('text-slate-300');
+                }
+                starsBar.appendChild(starSpan);
+            }
+        }
+
+        // تحميل وعرض السؤال الحالي
+        function loadQuestion() {
+            gameState.isAnswered = false;
+            const currentQ = gameState.questions[gameState.currentIndex];
+
+            // تحديث العداد
+            questionCounter.textContent = `${gameState.currentIndex + 1} / ${TOTAL_QUESTIONS}`;
+
+            // تحديث الحرف المستهدف مع حركة لطيفة
+            targetLetterEl.textContent = currentQ.target.letter;
+            letterCard.classList.remove('scale-110');
+            void letterCard.offsetWidth; // إعادة تشغيل الأنيميشن
+            letterCard.classList.add('animate-float');
+
+            // إخفاء رسالة التشجيع السابقة
+            feedbackText.classList.remove('opacity-100', 'scale-100');
+            feedbackText.classList.add('opacity-0', 'scale-90');
+
+            // تشغيل نغمة لطيفة لظهور السؤال الجديد
+            if (gameState.currentIndex > 0) {
+                playNewQuestionSound();
+            }
+
+            // بناء بطاقات الخيارات الثلاثة
+            optionsGrid.innerHTML = '';
+            currentQ.options.forEach((option) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `option-card ${option.bg} rounded-[2rem] p-5 sm:p-6 flex flex-col items-center justify-center gap-3 cursor-pointer focus:outline-none`;
+                btn.setAttribute('aria-label', option.word);
+
+                // الصورة (Emoji كبير وواضح) + الكلمة أسفلها لمساعدة الطفل
+                btn.innerHTML = `
+                    <span class="text-6xl sm:text-7xl drop-shadow-sm transition-transform duration-200 pointer-events-none select-none">${option.emoji}</span>
+                    <span class="text-2xl sm:text-3xl font-extrabold text-slate-700 pointer-events-none select-none">${option.word}</span>
+                `;
+
+                btn.addEventListener('click', () => handleOptionSelect(btn, option, currentQ.target));
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        // معالجة اختيار الطفل لإحدى الصور
+        function handleOptionSelect(selectedBtn, selectedOption, targetOption) {
+            // منع النقر المتكرر بعد الإجابة
+            if (gameState.isAnswered) return;
+            gameState.isAnswered = true;
+
+            const isCorrect = selectedOption.letter === targetOption.letter;
+            const allButtons = optionsGrid.querySelectorAll('button');
+
+            if (isCorrect) {
+                // إجابة صحيحة
+                selectedBtn.classList.add('option-correct');
+                gameState.score++;
+                gameState.earnedStars[gameState.currentIndex] = true;
+                
+                playCorrectSound();
+
+                showFeedback(`أحسنت يا بطل! ${targetOption.word} ⭐`, 'text-emerald-600');
+                
+                // إطلاق قصاصات احتفالية صغيرة
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 35,
+                        spread: 60,
+                        origin: { y: 0.7 }
+                    });
+                }
+            } else {
+                // إجابة خاطئة
+                selectedBtn.classList.add('option-wrong');
+                gameState.earnedStars[gameState.currentIndex] = false;
+                
+                playWrongSound();
+
+                showFeedback(`الإجابة الصحيحة هي: ${targetOption.word} 💡`, 'text-rose-500');
+
+                // إظهار الإجابة الصحيحة للطفل ليتعلم منها
+                allButtons.forEach(btn => {
+                    if (btn.getAttribute('aria-label') === targetOption.word) {
+                        btn.classList.add('option-correct');
+                    }
+                });
+            }
+
+            // تحديث شريط النجوم
+            renderStarsBar();
+
+            // الانتقال للسؤال التالي أو شاشة النهاية بعد ثانيتين
+            setTimeout(() => {
+                gameState.currentIndex++;
+                if (gameState.currentIndex < TOTAL_QUESTIONS) {
+                    loadQuestion();
+                } else {
+                    showEndScreen();
+                }
+            }, 2100);
+        }
+
+        // إظهار رسالة التشجيع
+        function showFeedback(message, colorClass) {
+            feedbackText.textContent = message;
+            feedbackText.className = `text-xl sm:text-2xl font-black transition-all duration-300 opacity-100 scale-100 ${colorClass}`;
+        }
+
+        // عرض شاشة النهاية والنتيجة
+        function showEndScreen() {
+            gameScreen.classList.add('hidden');
+            gameScreen.classList.remove('flex');
+            endScreen.classList.remove('hidden');
+            endScreen.classList.add('flex');
+
+            finalScoreEl.textContent = gameState.score;
+            playVictorySound();
+
+            // تخصيص رسالة التشجيع بناءً على عدد النجوم
+            if (gameState.score === 10) {
+                endTitleEl.textContent = 'مذهل! علامة كاملة! 👑';
+                endMessageEl.textContent = 'أنت عبقري الحروف العربية! لقد حصلت على جميع النجوم العشر!';
+            } else if (gameState.score >= 7) {
+                endTitleEl.textContent = 'أحسنت يا بطل! 🌟';
+                endMessageEl.textContent = 'نتيجة رائعة جداً! أنت تتعلم الحروف بسرعة وذكاء.';
+            } else {
+                endTitleEl.textContent = 'محاولة جميلة! 🎈';
+                endMessageEl.textContent = 'أحسنت المحاولة! هيا نلعب مرة أخرى لنجمع نجوماً أكثر.';
+            }
+
+            // عرض النجوم المكتسبة في شاشة النهاية
+            finalStarsDisplay.innerHTML = '';
+            for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+                const star = document.createElement('span');
+                star.className = 'text-2xl sm:text-3xl';
+                star.textContent = i < gameState.score ? '⭐' : '☆';
+                if (i >= gameState.score) star.classList.add('text-amber-300');
+                finalStarsDisplay.appendChild(star);
+            }
+
+            // احتفال كبير بالقصاصات الملونة
+            if (typeof confetti === 'function' && gameState.score >= 5) {
+                confetti({
+                    particleCount: 100,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        // ==================== مستمعات الأحداث (Event Listeners) ====================
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+
+        // زر تشغيل/إيقاف الصوت
+        soundToggleBtn.addEventListener('click', () => {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            soundIcon.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+            if (gameState.soundEnabled) {
+                playClickSound();
+            }
+        });
+    </script>
+</body>
+</html>
